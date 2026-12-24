@@ -73,7 +73,7 @@ function drawBusRear(g) {
   g.lineStyle(5, 0x9aa5a0, 1); g.strokeRoundedRect(14, 26, 172, 150, 26);
   rr(g, 30, 44, 140, 52, 12, 0x9fd4e8);
   rr(g, 30, 44, 140, 16, 8, 0xcdeefb, 0.8);
-  rr(g, 14, 104, 172, 14, 4, 0x008c44);
+  rr(g, 14, 104, 172, 5, 2, 0xd8dcd8); // 白車体・緑帯なし（実物どおり）
   rr(g, 24, 128, 34, 26, 6, 0xd7263d);
   rr(g, 142, 128, 34, 26, 6, 0xd7263d);
   rr(g, 70, 130, 60, 24, 4, 0xffffff);
@@ -88,7 +88,7 @@ function drawBusSide(g) {
   g.lineStyle(5, 0x9aa5a0, 1); g.strokeRoundedRect(10, 40, 380, 130, 30);
   for (let i = 0; i < 5; i++) rr(g, 30 + i * 58, 58, 46, 44, 8, 0x9fd4e8);
   rr(g, 330, 58, 48, 74, 8, 0xbfe6f5);
-  rr(g, 10, 116, 380, 16, 4, 0x008c44);
+  rr(g, 10, 116, 380, 6, 3, 0xd8dcd8); // 白車体・緑帯なし（実物どおり）
   circle(g, 86, 178, 30, 0x222222); circle(g, 86, 178, 13, 0xbbbbbb);
   circle(g, 316, 178, 30, 0x222222); circle(g, 316, 178, 13, 0xbbbbbb);
 }

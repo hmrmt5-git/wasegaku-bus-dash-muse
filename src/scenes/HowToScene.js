@@ -42,9 +42,29 @@ export class HowToScene extends Phaser.Scene {
     });
 
     panel(this, W / 2, 448, 880, 74, 0.95);
-    text(this, W / 2, 448,
-      '操作：PCは 矢印キー／WASD ＋ スペース（ブースト）　スマホは画面のボタン\nご当地アイテムで +800点＆ブースト回復。速度超過・信号無視・衝突は減点＋パトカー！',
-      19, '#0b3d2e', { lineSpacing: 6 });
+    // 操作図：左下ハンドル／右下ブレーキ・アクセル（実際の画面と同じ配置）
+    const cg = this.add.graphics();
+    const roundBtn = (x, label, color) => {
+      cg.fillStyle(color, 0.9); cg.fillCircle(x, 448, 27);
+      cg.lineStyle(3, 0xffffff, 1); cg.strokeCircle(x, 448, 27);
+      text(this, x, 440, label, 22, '#ffffff');
+    };
+    const pedal = (x, label, color) => {
+      cg.fillStyle(color, 0.92); cg.fillRoundedRect(x - 42, 448 - 29, 84, 58, 14);
+      cg.lineStyle(3, 0xffffff, 1); cg.strokeRoundedRect(x - 42, 448 - 29, 84, 58, 14);
+      text(this, x, 448, label, 17, '#ffffff');
+    };
+    roundBtn(96, '◀', 0x1c4e80); text(this, 96, 486, '', 10);
+    roundBtn(162, '▶', 0x1c4e80);
+    text(this, 129, 448 + 40, 'ハンドル', 15, '#0b3d2e');
+    pedal(W - 196, 'ブレーキ', 0xb02318);
+    pedal(W - 96, 'アクセル', 0x0d7a3e);
+    text(this, W / 2, 438,
+      '操作：スマホは画面のボタン／PCは ←→ ハンドル・↑ アクセル・↓ ブレーキ・Space ブースト',
+      18, '#0b3d2e');
+    text(this, W / 2, 466,
+      'ゲーム速度は選択画面と一時停止（Esc）で「ゆっくり／ふつう／はやい」に調整できます',
+      17, '#0b3d2e');
 
     button(this, W / 2 - 150, H - 36, 270, 56, '▶ スタート', () => this.scene.start('Select'), { fontSize: 26 });
     button(this, W / 2 + 150, H - 36, 270, 56, 'タイトルへ', () => this.scene.start('Title'),

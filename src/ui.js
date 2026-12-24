@@ -28,19 +28,36 @@ export function drawSky(scene, mode = 'day', horizonRatio = 0.62) {
     g.fillStyle(Phaser.Display.Color.GetColor(col.r, col.g, col.b), 1);
     g.fillRect(0, (horizon / bands) * i, W, horizon / bands + 1);
   }
-  // 太陽
-  g.fillStyle(c.sun, 0.35); g.fillCircle(W * 0.82, H * c.sunY, 58);
+  // 太陽（光の滲みつき）
+  g.fillStyle(c.sun, 0.16); g.fillCircle(W * 0.82, H * c.sunY, 92);
+  g.fillStyle(c.sun, 0.32); g.fillCircle(W * 0.82, H * c.sunY, 58);
   g.fillStyle(c.sun, 1); g.fillCircle(W * 0.82, H * c.sunY, 38);
-  // 雲
-  g.fillStyle(0xffffff, mode === 'evening' ? 0.35 : 0.85);
+  // 雲（影＋ハイライトで写真風に）
   for (const [cx, cy, s] of [[140, 80, 1], [420, 54, 0.7], [700, 110, 0.85]]) {
+    g.fillStyle(0x9db8cc, mode === 'evening' ? 0.25 : 0.45);
+    g.fillEllipse(cx + 4 * s, cy + 9 * s, 150 * s, 38 * s);
+    g.fillEllipse(cx + 50 * s, cy + 17 * s, 110 * s, 30 * s);
+    g.fillStyle(0xffffff, mode === 'evening' ? 0.35 : 0.92);
     g.fillEllipse(cx, cy, 150 * s, 42 * s);
     g.fillEllipse(cx + 46 * s, cy + 8 * s, 110 * s, 34 * s);
+    g.fillEllipse(cx - 40 * s, cy + 11 * s, 96 * s, 29 * s);
   }
-  // 丘（パララックス用の遠景）
-  g.fillStyle(c.hill, 0.75);
+  // 遠くの山並み（霞んだ青緑）
+  g.fillStyle(mode === 'evening' ? 0x4a4a7a : 0x6f9db8, 0.5);
+  g.beginPath(); g.moveTo(0, horizon);
+  for (let i = 0; i <= 8; i++) {
+    g.lineTo(i * (W / 8) + W / 16, horizon - 40 - ((i * 37) % 30));
+    g.lineTo((i + 1) * (W / 8), horizon);
+  }
+  g.closePath(); g.fillPath();
+  // 丘（濃淡2層）
+  g.fillStyle(c.hill, 0.5);
+  g.fillEllipse(W * 0.3, horizon + 18, W * 0.8, 118);
+  g.fillEllipse(W * 0.95, horizon + 22, W * 0.7, 128);
+  g.fillStyle(c.hill, 0.8);
   g.fillEllipse(W * 0.16, horizon + 26, W * 0.72, 130);
   g.fillEllipse(W * 0.86, horizon + 30, W * 0.78, 150);
+  g.fillStyle(0xffffff, 0.16); g.fillRect(0, horizon - 14, W, 18);
   // 地面
   g.fillStyle(c.ground, 1); g.fillRect(0, horizon, W, H - horizon);
   if (c.dark) { g.fillStyle(0x101038, c.dark * 0.5); g.fillRect(0, 0, W, H); }

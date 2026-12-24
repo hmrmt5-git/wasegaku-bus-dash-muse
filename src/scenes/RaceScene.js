@@ -1,6 +1,7 @@
 import { W, H, SKY, text, formatTime, hasRealImage } from '../ui.js';
 import { busAudio } from '../audio.js';
 import { STUDENT_KEYS, ITEM_IMAGE_KEYS } from '../textures.js';
+import { SPEED_OPTIONS, loadSpeedKey, saveSpeedKey, speedFactor, speedLabel } from '../settings.js';
 
 // レース本体：疑似3D道路を routes.json 駆動で生成する。
 // 交通ルール（信号・制限速度・衝突）はバスも他の車も等しく適用する。
@@ -38,6 +39,8 @@ export class RaceScene extends Phaser.Scene {
     const routes = this.registry.get('routes') || [];
     this.route = routes.find((r) => r.id === this.cfg.routeId) || routes[0];
     this.mode = this.cfg.mode;
+    this.speedKey = this.cfg.speedKey || loadSpeedKey();
+    this.speedFactor = this.cfg.speedFactor || speedFactor(this.speedKey);
     this.diff = { easy: { traffic: 6, oncoming: 3, speed: 0.85 },
                   normal: { traffic: 10, oncoming: 5, speed: 1.0 },
                   hard: { traffic: 15, oncoming: 8, speed: 1.08 } }[this.cfg.difficulty];
@@ -54,7 +57,7 @@ export class RaceScene extends Phaser.Scene {
     busAudio.startBgm(this.mode);
     busAudio.startEngine();
     this.announce(this.cfg.reverse ? '下校便、出発！ 駅まで安全運転で！' : '登校便、出発！ 始業チャイムに間に合わせよう！');
-    this.countdown = 3.999;
+    this.countdown = 3.2;
     this.lastCount = 4;
   }
 
@@ -221,25 +224,88 @@ export class RaceScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE,ENTER');
     this.input.addPointer(3);
     this.touch = { left: false, right: false, accel: false, brake: false, boost: false };
-    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (!isTouch) return;
-    const mkBtn = (x, y, label, keyName, color = 0x0b3d2e) => {
+    this.isTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    this.controlBtns = {};
+    // ハンドル（左下・大きな丸ボタン）／アクセル・ブレーキ（右下・ペダル型）
+    // スマホでもPC（マウス）でも押せて、キーボード操作でも光って分かる。
+    const mkRound = (x, y, r, main, sub, keyName, color) => {
       const c = this.add.container(x, y).setDepth(90);
       const g = this.add.graphics();
-      g.fillStyle(color, 0.55); g.fillCircle(0, 0, 44);
-      g.lineStyle(3, 0xffffff, 0.8); g.strokeCircle(0, 0, 44);
-      c.add([g, this.add.text(0, 0, label, { fontSize: '30px' }).setOrigin(0.5)]);
-      c.setSize(96, 96).setInteractive();
+      const draw = (pressed) => {
+        g.clear();
+        g.fillStyle(0x000000, 0.35); g.fillCircle(0, 5, r);
+        g.fillStyle(color, pressed ? 0.98 : 0.62); g.fillCircle(0, 0, r);
+        g.lineStyle(pressed ? 6 : 4, pressed ? 0xffe600 : 0xffffff, 0.95); g.strokeCircle(0, 0, r);
+        g.lineStyle(3, 0xffffff, 0.35); g.strokeCircle(0, 0, r * 0.68);
+      };
+      draw(false);
+      const t1 = this.add.text(0, -14, main, { fontSize: '34px', fontStyle: 'bold', color: '#ffffff', fontFamily: 'sans-serif' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 20, sub, { fontSize: '15px', fontStyle: 'bold', color: '#ffffff', fontFamily: 'sans-serif' }).setOrigin(0.5);
+      c.add([g, t1, t2]);
+      c.setSize(r * 2 + 12, r * 2 + 12).setInteractive({ useHandCursor: true });
       c.on('pointerdown', () => { this.touch[keyName] = true; busAudio.unlock(); });
       c.on('pointerup', () => { this.touch[keyName] = false; });
       c.on('pointerout', () => { this.touch[keyName] = false; });
+      c.redraw = draw;
+      this.controlBtns[keyName] = c;
       return c;
     };
-    mkBtn(66, H - 70, '◀', 'left');
-    mkBtn(176, H - 70, '▶', 'right');
-    mkBtn(W - 66, H - 70, '▲', 'accel', 0x008c44);
-    mkBtn(W - 176, H - 70, '▼', 'brake', 0xb5542d);
-    mkBtn(W - 286, H - 70, '⚡', 'boost', 0xf58220);
+    const mkPedal = (x, y, w, h, main, sub, keyName, color) => {
+      const c = this.add.container(x, y).setDepth(90);
+      const g = this.add.graphics();
+      const draw = (pressed) => {
+        g.clear();
+        g.fillStyle(0x000000, 0.35); g.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 20);
+        g.fillStyle(color, pressed ? 0.98 : 0.66); g.fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+        g.lineStyle(pressed ? 6 : 4, pressed ? 0xffe600 : 0xffffff, 0.95);
+        g.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+        // ペダルの滑り止め溝
+        g.lineStyle(3, 0xffffff, 0.35);
+        for (let i = -1; i <= 1; i++) g.lineBetween(-w / 2 + 12, i * 18 - 14, w / 2 - 12, i * 18 - 14);
+      };
+      draw(false);
+      const t1 = this.add.text(0, 12, main, { fontSize: '21px', fontStyle: 'bold', color: '#ffffff', fontFamily: 'sans-serif' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 36, sub, { fontSize: '14px', fontStyle: 'bold', color: '#ffffff', fontFamily: 'sans-serif' }).setOrigin(0.5);
+      c.add([g, t1, t2]);
+      c.setSize(w + 10, h + 10).setInteractive({ useHandCursor: true });
+      c.on('pointerdown', () => { this.touch[keyName] = true; busAudio.unlock(); });
+      c.on('pointerup', () => { this.touch[keyName] = false; });
+      c.on('pointerout', () => { this.touch[keyName] = false; });
+      c.redraw = draw;
+      this.controlBtns[keyName] = c;
+      return c;
+    };
+    mkRound(74, H - 78, 56, '◀', 'ハンドル', 'left', 0x1c4e80);
+    mkRound(206, H - 78, 56, '▶', 'ハンドル', 'right', 0x1c4e80);
+    mkPedal(W - 216, H - 78, 104, 118, 'ブレーキ', this.isTouch ? '▼ 長押しでバック' : '▼ / S', 'brake', 0xb02318);
+    mkPedal(W - 88, H - 78, 104, 118, 'アクセル', this.isTouch ? '▲ すすむ' : '▲ / W', 'accel', 0x0d7a3e);
+    mkRound(W - 352, H - 62, 40, '⚡', 'ブースト', 'boost', 0xd97a06);
+    // PC向けキー案内（常時表示・小さく）
+    if (!this.isTouch) {
+      text(this, W / 2, H - 18, 'PC操作： ←→ ハンドル ／ ↑ アクセル ／ ↓ ブレーキ（長押しでバック） ／ Space ブースト ／ Esc 一時停止',
+        15, '#ffffff', { stroke: '#0b3d2e', strokeThickness: 4 }).setDepth(89);
+    }
+    this.controlState = {};
+  }
+
+  // 押しているボタン（タッチ／マウス／キーボード）を光らせる
+  refreshControls() {
+    if (!this.controlBtns) return;
+    const k = this.keys, t = this.touch;
+    const state = {
+      left: k.LEFT.isDown || k.A.isDown || t.left,
+      right: k.RIGHT.isDown || k.D.isDown || t.right,
+      accel: k.UP.isDown || k.W.isDown || t.accel,
+      brake: k.DOWN.isDown || k.S.isDown || t.brake,
+      boost: k.SPACE.isDown || k.ENTER.isDown || t.boost,
+    };
+    for (const [name, pressed] of Object.entries(state)) {
+      if (this.controlState[name] !== pressed) {
+        this.controlState[name] = pressed;
+        const btn = this.controlBtns[name];
+        if (btn) { btn.redraw(pressed); btn.setScale(pressed ? 0.94 : 1); }
+      }
+    }
   }
 
   buildHud() {
@@ -271,15 +337,65 @@ export class RaceScene extends Phaser.Scene {
     pause.on('pointerdown', () => this.togglePause());
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     this.input.keyboard.on('keydown-P', () => this.togglePause());
-    this.pauseText = text(this, W / 2, H / 2, '一時停止中\n（⏸ または Esc で再開）', 34, '#ffffff',
-      { stroke: '#0b3d2e', strokeThickness: 8, lineSpacing: 10 }).setDepth(88).setVisible(false);
+    this.pauseText = text(this, W / 2, H / 2 - 118, '一時停止中', 38, '#ffffff',
+      { stroke: '#0b3d2e', strokeThickness: 8 }).setDepth(88).setVisible(false);
+    // 一時停止中のスピード調整パネル
+    this.pausePanel = this.add.container(0, 0).setDepth(88).setVisible(false);
+    const pg = this.add.graphics();
+    pg.fillStyle(0x0b3d2e, 0.82); pg.fillRoundedRect(W / 2 - 320, H / 2 - 92, 640, 224, 24);
+    pg.lineStyle(4, 0xffffff, 0.9); pg.strokeRoundedRect(W / 2 - 320, H / 2 - 92, 640, 224, 24);
+    this.pausePanel.add(pg);
+    const pLabel = text(this, W / 2, H / 2 - 58, 'ゲーム速度（スピード調整）', 24, '#ffffff');
+    this.pausePanel.add(pLabel);
+    this.pauseSpeedBtns = SPEED_OPTIONS.map(([key, lbl], i) => {
+      const b = this.makeSpeedButton(W / 2 - 200 + i * 200, H / 2 + 2, lbl, () => this.setSpeed(key));
+      this.pausePanel.add(b);
+      return b;
+    });
+    const resume = this.makeSpeedButton(W / 2, H / 2 + 78, '▶ 再開する（Esc）', () => this.togglePause(), 300);
+    this.pausePanel.add(resume);
+    this.refreshPauseSpeed();
+  }
+
+  makeSpeedButton(x, y, label, onClick, w = 184) {
+    const c = this.add.container(x, y);
+    const g = this.add.graphics();
+    const draw = (sel) => {
+      g.clear();
+      g.fillStyle(sel ? 0xf58220 : 0x5a7d6a, 1); g.fillRoundedRect(-w / 2, -27, w, 54, 16);
+      g.lineStyle(sel ? 6 : 3, sel ? 0xffe600 : 0xffffff, 1);
+      g.strokeRoundedRect(-w / 2, -27, w, 54, 16);
+    };
+    draw(false);
+    c.add([g, this.add.text(0, 0, label, {
+      fontSize: '22px', fontStyle: 'bold', color: '#ffffff', fontFamily: 'sans-serif',
+    }).setOrigin(0.5)]);
+    c.setSize(w, 54).setInteractive({ useHandCursor: true });
+    c.on('pointerup', () => { busAudio.unlock(); busAudio.click(); onClick(); });
+    c.redraw = draw;
+    return c;
+  }
+
+  setSpeed(key) {
+    this.speedKey = key;
+    this.speedFactor = speedFactor(key);
+    if (this.cfg) { this.cfg.speedKey = key; this.cfg.speedFactor = this.speedFactor; }
+    saveSpeedKey(key);
+    this.refreshPauseSpeed();
+    this.announce(`ゲーム速度：${speedLabel(key)}`);
+  }
+
+  refreshPauseSpeed() {
+    if (!this.pauseSpeedBtns) return;
+    this.pauseSpeedBtns.forEach((b, i) => b.redraw(SPEED_OPTIONS[i][0] === this.speedKey));
   }
 
   togglePause() {
     if (this.finished) return;
     this.paused = !this.paused;
     this.pauseText.setVisible(this.paused);
-    if (this.paused) busAudio.setEngine(0, false);
+    if (this.pausePanel) this.pausePanel.setVisible(this.paused);
+    if (this.paused) { busAudio.setEngine(0, false); this.refreshPauseSpeed(); }
   }
 
   announce(msg) {
@@ -335,8 +451,11 @@ export class RaceScene extends Phaser.Scene {
 
   // ---------- 更新 ----------
   update(time, deltaMs) {
-    const dt = Math.min(0.05, deltaMs / 1000);
+    const rawDt = Math.min(0.05, deltaMs / 1000);
+    this.refreshControls();
     if (this.paused) return;
+    // スピード調整：走行・交通・タイマーを一貫してゆっくり／はやくする
+    const dt = this.countdown > 0 ? rawDt : rawDt * this.speedFactor;
 
     if (this.countdown > 0) {
       this.countdown -= dt;
@@ -688,18 +807,40 @@ export class RaceScene extends Phaser.Scene {
     }
     g.fillStyle(c.sun, 0.4); g.fillCircle(W * 0.8, H * c.sunY, 54);
     g.fillStyle(c.sun, 1); g.fillCircle(W * 0.8, H * c.sunY, 36);
-    g.fillStyle(0xffffff, this.mode === 'evening' ? 0.3 : 0.85);
+    // 雲（影＋ハイライトで写真風に）
     for (let i = 0; i < 4; i++) {
       const cx = ((i * 320 - this.skyOffset * 30) % (W + 300) + W + 300) % (W + 300) - 150;
-      g.fillEllipse(cx, 56 + (i % 3) * 34, 150, 40);
-      g.fillEllipse(cx + 44, 66 + (i % 3) * 34, 104, 32);
+      const cy = 56 + (i % 3) * 34;
+      g.fillStyle(0x9db8cc, this.mode === 'evening' ? 0.25 : 0.45);
+      g.fillEllipse(cx + 4, cy + 9, 150, 38);
+      g.fillEllipse(cx + 48, cy + 17, 104, 30);
+      g.fillStyle(0xffffff, this.mode === 'evening' ? 0.35 : 0.92);
+      g.fillEllipse(cx, cy, 150, 40);
+      g.fillEllipse(cx + 44, cy + 8, 104, 32);
+      g.fillEllipse(cx - 38, cy + 10, 92, 28);
     }
-    // 丘（パララックス）
-    g.fillStyle(c.hill, 0.8);
+    // 遠くの山並み（霞んだ青緑）
+    g.fillStyle(this.mode === 'evening' ? 0x4a4a7a : 0x6f9db8, 0.55);
+    g.beginPath(); g.moveTo(0, horizon);
+    for (let i = 0; i <= 8; i++) {
+      const mx = i * (W / 8) - ((this.hillOffset * 18) % (W / 8));
+      g.lineTo(mx + W / 16, horizon - 44 - ((i * 37) % 30));
+      g.lineTo(mx + W / 8, horizon);
+    }
+    g.closePath(); g.fillPath();
+    // 丘（パララックス・濃淡2層）
+    g.fillStyle(c.hill, 0.55);
+    for (let i = -1; i < 3; i++) {
+      const hx = i * 560 - ((this.hillOffset * 34) % 560);
+      g.fillEllipse(hx + 220, horizon + 18, 660, 132);
+    }
+    g.fillStyle(c.hill, 0.85);
     for (let i = -1; i < 3; i++) {
       const hx = i * 520 - ((this.hillOffset * 60) % 520);
-      g.fillEllipse(hx + 200, horizon + 24, 620, 150);
+      g.fillEllipse(hx + 200, horizon + 26, 620, 150);
     }
+    // 地平線の霞
+    g.fillStyle(0xffffff, 0.18); g.fillRect(0, horizon - 16, W, 20);
     g.fillStyle(c.ground, 1); g.fillRect(0, horizon, W, H - horizon);
 
     // 飛行機（成田ルート）
@@ -822,51 +963,86 @@ export class RaceScene extends Phaser.Scene {
 
   drawSegment(g, seg, sky) {
     const p1 = seg.p1, p2 = seg.p2;
-    const ground = seg.alt ? sky.ground : Phaser.Display.Color.IntegerToColor(sky.ground).darken(8).color;
-    const rumble = seg.alt ? 0xffffff : 0xd7263d;
-    const road = seg.alt ? 0x5a6066 : 0x53585e;
+    const ground = seg.alt ? sky.ground : Phaser.Display.Color.IntegerToColor(sky.ground).darken(7).color;
+    const road = seg.alt ? 0x3f4348 : 0x3a3e43; // アスファルト
     const poly = (x1, y1, x2, y2, x3, y3, x4, y4, color, alpha = 1) => {
       g.fillStyle(color, alpha);
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.lineTo(x4, y4);
       g.closePath(); g.fillPath();
     };
-    // 地面
+    // 地面（草地・土の質感を斑点で）
     g.fillStyle(ground, 1); g.fillRect(0, p2.screenY, W, p1.screenY - p2.screenY);
-    const r1 = p1.screenW / 7, r2 = p2.screenW / 7;
-    // 路肩（ランブル）
+    const segH = p1.screenY - p2.screenY;
+    if (segH > 3) {
+      const rnd = (n) => { const v = Math.sin(seg.index * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+      g.fillStyle(0x2f6b2f, 0.35);
+      for (let i = 0; i < 7; i++) {
+        const gx = rnd(i) * W, gy = p2.screenY + rnd(i + 20) * segH;
+        const gw = 6 + rnd(i + 40) * Math.max(6, p1.screenW * 0.12);
+        g.fillEllipse(gx, gy, gw, Math.max(1.5, gw * 0.18));
+      }
+    }
+    const r1 = p1.screenW / 9, r2 = p2.screenW / 9;
+    // 路肩（コンクリート縁石）
     poly(p1.screenX - p1.screenW - r1, p1.screenY, p1.screenX - p1.screenW, p1.screenY,
-         p2.screenX - p2.screenW, p2.screenY, p2.screenX - p2.screenW - r2, p2.screenY, rumble);
+         p2.screenX - p2.screenW, p2.screenY, p2.screenX - p2.screenW - r2, p2.screenY,
+         seg.alt ? 0xb9bcbe : 0xa9adb0);
     poly(p1.screenX + p1.screenW + r1, p1.screenY, p1.screenX + p1.screenW, p1.screenY,
-         p2.screenX + p2.screenW, p2.screenY, p2.screenX + p2.screenW + r2, p2.screenY, rumble);
-    // 路面
+         p2.screenX + p2.screenW, p2.screenY, p2.screenX + p2.screenW + r2, p2.screenY,
+         seg.alt ? 0xb9bcbe : 0xa9adb0);
+    // 路面（アスファルト＋骨材の斑点＋タイヤ痕）
     poly(p1.screenX - p1.screenW, p1.screenY, p1.screenX + p1.screenW, p1.screenY,
          p2.screenX + p2.screenW, p2.screenY, p2.screenX - p2.screenW, p2.screenY, road);
+    if (segH > 4 && p1.screenW > 40) {
+      const rnd = (n) => { const v = Math.sin(seg.index * 269.5 + n * 183.3) * 28001.8384; return v - Math.floor(v); };
+      g.fillStyle(0xffffff, 0.10);
+      for (let i = 0; i < 9; i++) {
+        const fx = (rnd(i) * 2 - 1) * 0.94;
+        const ax = p1.screenX + p1.screenW * fx, ay = p2.screenY + rnd(i + 30) * segH;
+        g.fillRect(ax, ay, Math.max(1, p1.screenW * 0.012), Math.max(1, segH * 0.22));
+      }
+      // わだち（タイヤの通る跡をうっすら暗く）
+      for (const fx of [-0.62, -0.28, 0.28, 0.62]) {
+        const w1 = p1.screenW * 0.10, w2 = p2.screenW * 0.10;
+        poly(p1.screenX + p1.screenW * fx - w1, p1.screenY, p1.screenX + p1.screenW * fx + w1, p1.screenY,
+             p2.screenX + p2.screenW * fx + w2, p2.screenY, p2.screenX + p2.screenW * fx - w2, p2.screenY,
+             0x000000, 0.10);
+      }
+    }
+    // 外側線（白い実線・路面に平ら）
+    for (const side of [-1, 1]) {
+      const e1 = p1.screenW * 0.965, e2 = p2.screenW * 0.965;
+      const lw1 = Math.max(1, p1.screenW * 0.022), lw2 = Math.max(0.6, p2.screenW * 0.022);
+      poly(p1.screenX + side * e1 - lw1, p1.screenY, p1.screenX + side * e1 + lw1, p1.screenY,
+           p2.screenX + side * e2 + lw2, p2.screenY, p2.screenX + side * e2 - lw2, p2.screenY,
+           0xf4f6f4, 0.95);
+    }
     // 停車ゾーン（左側・緑に点滅）
     if (seg.stopRef && !seg.stopRef.done && !seg.stopRef.goal) {
-      const blink = 0.45 + 0.35 * Math.sin(this.timeSec * 6);
+      const blink = 0.42 + 0.32 * Math.sin(this.timeSec * 6);
       poly(p1.screenX - p1.screenW, p1.screenY, p1.screenX - p1.screenW * 0.05, p1.screenY,
            p2.screenX - p2.screenW * 0.05, p2.screenY, p2.screenX - p2.screenW, p2.screenY,
            0x2ecc71, blink);
     }
-    // 中央線（破線）
+    // 中央線（黄色い破線・路面に平ら）
     if (seg.alt) {
-      const l1 = p1.screenW / 42, l2 = p2.screenW / 42;
+      const l1 = Math.max(0.8, p1.screenW / 46), l2 = Math.max(0.5, p2.screenW / 46);
       poly(p1.screenX - l1, p1.screenY, p1.screenX + l1, p1.screenY,
-           p2.screenX + l2, p2.screenY, p2.screenX - l2, p2.screenY, 0xffe600);
+           p2.screenX + l2, p2.screenY, p2.screenX - l2, p2.screenY, 0xf2c230, 0.96);
     }
-    // 交差点：横断歩道と停止線を路面に平らに描く
+    // 交差点：横断歩道（ゼブラ）と停止線を路面に平らに描く
     if (seg.intersection) {
-      const stripes = 6;
+      const stripes = 7;
       for (let i = 0; i < stripes; i++) {
-        const fx1 = -1 + (2 / stripes) * i + 0.06, fx2 = fx1 + 2 / stripes - 0.12;
+        const fx1 = -1 + (2 / stripes) * i + 0.05, fx2 = fx1 + 2 / stripes - 0.10;
         poly(p1.screenX + p1.screenW * fx1, p1.screenY, p1.screenX + p1.screenW * fx2, p1.screenY,
              p2.screenX + p2.screenW * fx2, p2.screenY, p2.screenX + p2.screenW * fx1, p2.screenY,
-             0xffffff, 0.92);
+             0xf7f8f7, 0.94);
       }
     }
     // 霧（奥行き）
     if (seg.fog > 0.02) {
-      g.fillStyle(sky.low, seg.fog * 0.55);
+      g.fillStyle(sky.low, seg.fog * 0.5);
       g.fillRect(0, p2.screenY, W, p1.screenY - p2.screenY);
     }
   }
@@ -989,7 +1165,7 @@ export class RaceScene extends Phaser.Scene {
     const kmh = Math.round(Math.abs(this.speed) / MAX_SPEED * 120);
     this.hudSpeed.setText(`${this.speed < -10 ? 'R ' : ''}${kmh} km/h`);
     this.hudSpeed.setColor(kmh > (this.limit || 60) + 15 ? '#ff6b6b' : '#ffffff');
-    this.hudLimit.setText(`制限${this.limit || '-'} `);
+    this.hudLimit.setText(`制限${this.limit || '-'} ${speedLabel(this.speedKey).split(' ')[0]}`);
     // ブーストゲージ
     const bg = this.boostG;
     bg.clear();
