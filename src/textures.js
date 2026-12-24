@@ -9,6 +9,9 @@ export const OPTIONAL_IMAGES = [
   ['car-red', 'assets/img/car-red.webp'],
   ['car-blue', 'assets/img/car-blue.webp'],
   ['car-white', 'assets/img/car-white.webp'],
+  ['car-red-front', 'assets/img/car-red-front.webp'],
+  ['car-blue-front', 'assets/img/car-blue-front.webp'],
+  ['car-white-front', 'assets/img/car-white-front.webp'],
   ['sports-car', 'assets/img/sports-car.webp'],
   ['police-car', 'assets/img/police-car.webp'],
   ['student-wave', 'assets/img/student-wave.webp'],
@@ -105,7 +108,9 @@ function drawCar(g, body, opts = {}) {
   rr(g, 18, 66, 164, 74, 22, body);
   rr(g, 42, 26, 116, 58, 20, body);
   rr(g, 54, 36, 92, 40, 12, 0x9fd4e8);
-  rr(g, 24, 96, 30, 20, 6, 0xd7263d); rr(g, 146, 96, 30, 20, 6, 0xd7263d);
+  // 正面（対向車）はヘッドライト、後ろ姿はテールランプ
+  const lamp = opts.front ? 0xfff6c9 : 0xd7263d;
+  rr(g, 24, 96, 30, 20, 6, lamp); rr(g, 146, 96, 30, 20, 6, lamp);
   rr(g, 74, 100, 52, 20, 4, 0xffffff);
   circle(g, 46, 146, 19, 0x222222); circle(g, 154, 146, 19, 0x222222);
   if (opts.police) {
@@ -274,6 +279,9 @@ const GENERATORS = [
   ['car-red', 200, 170, (g) => drawCar(g, 0xd7263d)],
   ['car-blue', 200, 170, (g) => drawCar(g, 0x2470c9)],
   ['car-white', 200, 170, (g) => drawCar(g, 0xf2f2f2)],
+  ['car-red-front', 200, 170, (g) => drawCar(g, 0xd7263d, { front: true })],
+  ['car-blue-front', 200, 170, (g) => drawCar(g, 0x2470c9, { front: true })],
+  ['car-white-front', 200, 170, (g) => drawCar(g, 0xf2f2f2, { front: true })],
   ['sports-car', 200, 170, (g) => drawCar(g, 0xffc400, { sports: true })],
   ['police-car', 200, 170, (g) => drawCar(g, 0xffffff, { police: true })],
   ['student-wave', 110, 160, (g) => drawStudent(g, 0x2470c9, 0x333333)],

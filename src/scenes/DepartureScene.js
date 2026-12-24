@@ -33,7 +33,9 @@ export class DepartureScene extends Phaser.Scene {
 
     const bus = this.add.image(this.phase === 'departure' ? W * 0.34 : -220, H * 0.72, 'bus-side')
       .setDisplaySize(420, 169);
-    if (cfg.reverse) bus.setFlipX(true);
+    // 到着時は左から右へ入ってくるので機首（車首）は右向きのまま。
+    // 復路の出発シーン（静止）だけ左向きにする。
+    if (cfg.reverse && this.phase === 'departure') bus.setFlipX(true);
 
     const studentKeys = ['student-wave4', 'student-wave2', 'student-wave3'];
     const students = studentKeys.map((key, i) =>

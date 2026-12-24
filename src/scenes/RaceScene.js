@@ -254,14 +254,15 @@ export class RaceScene extends Phaser.Scene {
 
   spawnCar(oncoming, aheadSeg) {
     const playerSeg = Math.floor(this.position / SEG);
-    const keys = ['car-red', 'car-blue', 'car-white'];
+    const keys = ['car-red', 'car-blue', 'car-white']; // 同方向＝後ろ姿
+    const frontKeys = ['car-red-front', 'car-blue-front', 'car-white-front']; // 対向＝正面
     const sports = !oncoming && Math.random() < 0.14;
     this.cars.push({
       oncoming, sports,
       z: (playerSeg + aheadSeg + Math.random() * 60) * SEG,
       offset: oncoming ? 0.52 : -0.45,
       speed: MAX_SPEED * (sports ? 0.72 : 0.3 + Math.random() * 0.22),
-      key: oncoming ? keys[(Math.random() * 3) | 0] : (sports ? 'sports-car' : keys[(Math.random() * 3) | 0]),
+      key: oncoming ? frontKeys[(Math.random() * 3) | 0] : (sports ? 'sports-car' : keys[(Math.random() * 3) | 0]),
       w: 0.52, caught: false,
     });
   }
@@ -282,8 +283,11 @@ export class RaceScene extends Phaser.Scene {
       }).setOrigin(0.5, 1).setDepth(60).setVisible(false);
       this.labelPool.push(t);
     }
-    this.planeImg = this.add.image(-400, 110, 'plane').setDisplaySize(400, 122).setDepth(5)
+    this.planeImg = this.add.image(-400, 110, 'plane').setDisplaySize(340, 104).setDepth(5)
       .setVisible(this.route.special === 'plane');
+    // 実素材の飛行機は機首が左向き。左→右へ飛ぶので左右反転して機首を進行方向へ。
+    // （仮描画は機首が右向きなので反転しない）
+    if (hasRealImage(this, 'plane')) this.planeImg.setFlipX(true);
     this.busImg = this.add.image(W / 2, H - 8, 'bus-rear').setOrigin(0.5, 1).setDepth(50);
     this.busImg.setDisplaySize(252, 277);
     // 実素材のバスには車体文字があるので、仮描画のときだけラベルを重ねる
@@ -928,12 +932,13 @@ export class RaceScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.18); g.fillRect(0, horizon - 16, W, 20);
     g.fillStyle(c.ground, 1); g.fillRect(0, horizon, W, H - horizon);
 
-    // 飛行機（成田ルート）
+    // 飛行機（成田ルート）: 機首を進行方向（右）へ向け、車輪を出した着陸態勢で
+    // ゆるやかに降下しながら左→右へ横切る。機首はわずかに下げ気味。
     if (this.planeImg.visible) {
-      const px = ((this.planeT * 55) % (W + 560)) - 280;
-      const climb = clamp((px + 280) / (W + 560), 0, 1);
-      this.planeImg.setPosition(px, 150 - climb * 78 + Math.sin(this.planeT * 0.7) * 8);
-      this.planeImg.setRotation(-0.06);
+      const px = ((this.planeT * 95) % (W + 560)) - 280;
+      const prog = clamp((px + 280) / (W + 560), 0, 1);
+      this.planeImg.setPosition(px, 122 + prog * 52 + Math.sin(this.planeT * 0.7) * 4);
+      this.planeImg.setRotation(0.045);
     }
 
     // 道路
@@ -1030,7 +1035,9 @@ export class RaceScene extends Phaser.Scene {
       // 車両
       for (const car of this.cars) {
         if (Math.floor(car.z / SEG) === seg.index) {
-          place(car.key, car.offset, seg, (car.z % SEG) / SEG, 980, car.oncoming);
+          // 同方向は後ろ姿、対向は正面の素材を使うので反転はしない
+          // （後ろ姿を左右反転しても正面にはならず、バック走行に見える）
+          place(car.key, car.offset, seg, (car.z % SEG) / SEG, 980, false);
         }
       }
     }
