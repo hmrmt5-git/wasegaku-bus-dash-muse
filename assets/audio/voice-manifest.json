@@ -1,0 +1,62 @@
+[
+  {
+    "file": "voice-approach.mp3",
+    "speaker": "announcer",
+    "subtitle": "まもなくバス停です。生徒が待っています！",
+    "trigger": "バス停接近時（停止ゾーンの手前）"
+  },
+  {
+    "file": "voice-perfect.mp3",
+    "speaker": "announcer",
+    "subtitle": "ピタリ停車！見事です！",
+    "trigger": "バス停でピタリ停車の判定に成功した時"
+  },
+  {
+    "file": "voice-boarding.mp3",
+    "speaker": "announcer",
+    "subtitle": "生徒が乗り込みます！",
+    "trigger": "バス停で生徒の乗車が始まった時"
+  },
+  {
+    "file": "voice-police.mp3",
+    "speaker": "announcer",
+    "subtitle": "あっと、パトカーに捕まってしまった！",
+    "trigger": "パトカーに捕まった時（速度違反・信号無視などの摘発時）"
+  },
+  {
+    "file": "voice-all-aboard.mp3",
+    "speaker": "announcer",
+    "subtitle": "生徒全員が乗車！あとは学校まで安全運転！",
+    "trigger": "全てのバス停で生徒全員の乗車が完了した時"
+  },
+  {
+    "file": "voice-goal.mp3",
+    "speaker": "announcer",
+    "subtitle": "ゴール！多古本校に到着です！",
+    "trigger": "ゴールして多古本校に到着した時"
+  },
+  {
+    "file": "voice-boost.mp3",
+    "speaker": "announcer",
+    "subtitle": "ブースト全開！",
+    "trigger": "ブースト発動時"
+  },
+  {
+    "file": "voice-crash.mp3",
+    "speaker": "announcer",
+    "subtitle": "あっと、ぶつかってしまった！",
+    "trigger": "他の車などに衝突した時"
+  },
+  {
+    "file": "voice-comment-safe.mp3",
+    "speaker": "commentator",
+    "subtitle": "安全運転が一番大事ですね",
+    "trigger": "解説コメント：安全運転が続いている時や摘発後の落ち着いた場面（ランダム解説）"
+  },
+  {
+    "file": "voice-comment-nice.mp3",
+    "speaker": "commentator",
+    "subtitle": "いい走りです。この調子でいきましょう",
+    "trigger": "解説コメント：好走行時（ピタリ停車後やノーミス走行中など、ランダム解説）"
+  }
+]

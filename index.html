@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>わせがくバス・ダッシュ！〜多古本校 爆走チャレンジ〜</title>
+<meta name="description" content="わせがく高等学校 多古本校の無料通学スクールバス4ルートを走る学校紹介ゲーム。生徒を全員乗せて、安全に、時間内に学校へ着こう！">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="game-wrap">
+  <div id="game"></div>
+  <div id="loading">
+    <div class="loading-bus">🚌</div>
+    <div class="loading-title">わせがくバス・ダッシュ！</div>
+    <div class="loading-bar"><div id="loading-fill"></div></div>
+    <div id="loading-text">よみこみ中…</div>
+  </div>
+  <button id="mute-btn" aria-label="音のオン・オフ">🔊</button>
+  <video id="opening-video" playsinline muted hidden></video>
+  <button id="skip-video" hidden>スキップ ▶</button>
+</div>
+<noscript>このゲームはJavaScriptが必要です。ブラウザの設定で有効にしてください。</noscript>
+<!-- Phaser 3（CDN）。ビルド不要でGitHub Pagesにそのまま置ける構成 -->
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
