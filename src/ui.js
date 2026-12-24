@@ -6,9 +6,9 @@ export const H = 540;
 export const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif';
 
 export const SKY = {
-  morning: { top: 0xffc98a, mid: 0xffe3b3, low: 0xfff3d6, sun: 0xffdf6b, sunY: 0.34, hill: 0x7fb069, ground: 0x8fce6e, dark: 0 },
-  day:     { top: 0x4db2ff, mid: 0x9fdcff, low: 0xe3f6ff, sun: 0xfff59d, sunY: 0.16, hill: 0x5da85f, ground: 0x7ec850, dark: 0 },
-  evening: { top: 0x3b3f7a, mid: 0xe76f51, low: 0xffb26b, sun: 0xff8c42, sunY: 0.52, hill: 0x3d5a45, ground: 0x4a7a52, dark: 0.35 },
+  morning: { top: 0xffc98a, mid: 0xffe3b3, low: 0xfff3d6, sun: 0xffdf6b, sunY: 0.34, hill: 0x7fb069, ground: 0x7cb35c, dark: 0 },
+  day:     { top: 0x4db2ff, mid: 0x9fdcff, low: 0xe3f6ff, sun: 0xfff59d, sunY: 0.16, hill: 0x5da85f, ground: 0x6fae4e, dark: 0 },
+  evening: { top: 0x3b3f7a, mid: 0xe76f51, low: 0xffb26b, sun: 0xff8c42, sunY: 0.52, hill: 0x3d5a45, ground: 0x446e4a, dark: 0.35 },
 };
 
 // 空〜地面の背景を描く（時間帯で色が変わる）。戻り値は Graphics。

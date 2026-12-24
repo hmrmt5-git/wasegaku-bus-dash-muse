@@ -22,23 +22,23 @@ export class DepartureScene extends Phaser.Scene {
     for (let x = 10; x < W; x += 90) g.fillRect(x, H * 0.885, 48, 7);
 
     if (cfg.reverse || this.phase === 'arrival') {
-      this.add.image(W * 0.82, H * 0.56, 'school').setDisplaySize(360, 209);
+      this.add.image(W * 0.82, H * 0.56, 'school').setDisplaySize(360, 143);
       if (!hasRealImage(this, 'school')) {
         text(this, W * 0.82, H * 0.56 - 74, 'WG wasegaku high school', 15, '#ffffff');
       }
     }
-    this.add.image(W * 0.12, H * 0.62, 'bus-stop-sign').setDisplaySize(64, 130);
+    this.add.image(W * 0.12, H * 0.62, 'bus-stop-sign').setDisplaySize(28, 130);
     const fromText = text(this, W * 0.12, H * 0.44, from, 22, '#0b3d2e', { stroke: '#ffffff', strokeThickness: 5 });
     fromText.x = Math.max(fromText.width / 2 + 8, W * 0.12); // 画面端で切れないように
 
     const bus = this.add.image(this.phase === 'departure' ? W * 0.34 : -220, H * 0.72, 'bus-side')
-      .setDisplaySize(420, 231);
+      .setDisplaySize(420, 169);
     if (cfg.reverse) bus.setFlipX(true);
 
     const studentKeys = ['student-wave4', 'student-wave2', 'student-wave3'];
     const students = studentKeys.map((key, i) =>
       this.add.image(W * 0.6 + i * 56, H * 0.74, key)
-        .setDisplaySize(62, 90));
+        .setDisplaySize(34, 90));
     students.forEach((s, i) => this.tweens.add({
       targets: s, y: s.y - 12, duration: 380 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut',
     }));

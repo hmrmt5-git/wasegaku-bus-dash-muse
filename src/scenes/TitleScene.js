@@ -10,7 +10,7 @@ export class TitleScene extends Phaser.Scene {
     } else {
       drawSky(this, 'morning', 0.66);
       // 校舎とバスと生徒（仮描画）
-      this.add.image(W * 0.76, H * 0.52, 'school').setDisplaySize(430, 250);
+      this.add.image(W * 0.76, H * 0.52, 'school').setDisplaySize(430, 171);
       const wg = text(this, W * 0.76, H * 0.52 - 88, 'WG wasegaku high school', 17, '#ffffff');
       wg.setDepth(2);
       // 道路
@@ -21,7 +21,7 @@ export class TitleScene extends Phaser.Scene {
         const t = i / 5, y = H * 0.7 + t * H * 0.3, w = 4 + t * 14;
         g.fillRect(W * 0.52 - (W * 0.52) * t * 0.55 - w / 2, y, w, 6 + t * 22);
       }
-      const bus = this.add.image(W * 0.3, H * 0.82, 'bus-side').setDisplaySize(360, 198);
+      const bus = this.add.image(W * 0.3, H * 0.82, 'bus-side').setDisplaySize(360, 145);
       this.tweens.add({ targets: bus, y: H * 0.82 - 5, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       this.add.image(W * 0.55, H * 0.8, 'student-wave').setDisplaySize(74, 108);
       this.add.image(W * 0.61, H * 0.82, 'student-wave2').setDisplaySize(68, 99);
@@ -30,7 +30,7 @@ export class TitleScene extends Phaser.Scene {
     // 学校ロゴ（左上の白い看板）とマスコット（右下）。タイトル文字・ボタンと重ねない
     logoPlate(this, 10, 8, 292);
     if (this.textures.exists('mascot-unicorn')) {
-      const mascot = this.add.image(W - 102, 348, 'mascot-unicorn').setDisplaySize(196, 196);
+      const mascot = this.add.image(W - 102, 348, 'mascot-unicorn').setDisplaySize(160, 196);
       this.tweens.add({ targets: mascot, y: 340, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
 

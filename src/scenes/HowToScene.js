@@ -29,13 +29,13 @@ export class HowToScene extends Phaser.Scene {
         const g = this.add.graphics();
         g.fillStyle(0x2ecc71, 0.85); g.fillRoundedRect(x - 78, y - 6, 156, 34, 10);
         text(this, x, y + 11, 'ここで止まる！', 19, '#ffffff');
-        this.add.image(x, y - 52, 'bus-rear').setDisplaySize(86, 90);
+        this.add.image(x, y - 52, 'bus-rear').setDisplaySize(82, 90);
       } else if (i === 2) {
-        this.add.image(x - 30, y - 30, 'bus-side').setDisplaySize(140, 77);
+        this.add.image(x - 30, y - 30, 'bus-side').setDisplaySize(140, 56);
         this.add.image(x + 58, y - 26, 'student-wave4').setDisplaySize(56, 81);
         text(this, x, y + 30, '+300点！', 26, '#f58220');
       } else {
-        this.add.image(x, y - 44, 'school').setDisplaySize(180, 104);
+        this.add.image(x, y - 44, 'school').setDisplaySize(180, 71);
         text(this, x, y + 26, 'ランク S をめざせ！', 21, '#008c44');
       }
       text(this, x, y + 88, body, 17, '#333333', { lineSpacing: 5 });

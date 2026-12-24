@@ -31,6 +31,14 @@ export const OPTIONAL_IMAGES = [
   ['house', 'assets/img/house.webp'],
   ['building', 'assets/img/building.webp'],
   ['bus-stop-sign', 'assets/img/bus-stop-sign.webp'],
+  ['shop', 'assets/img/shop.webp'],
+  ['machiya', 'assets/img/machiya.webp'],
+  ['utility-pole', 'assets/img/utility-pole.webp'],
+  ['torii', 'assets/img/torii.webp'],
+  ['michinoeki', 'assets/img/michinoeki.webp'],
+  ['station', 'assets/img/station.webp'],
+  ['shed', 'assets/img/shed.webp'],
+  ['pine-tree', 'assets/img/pine-tree.webp'],
 ];
 
 export const OPTIONAL_AUDIO = [
@@ -209,6 +217,57 @@ function drawLandmarkBoard(g) {
   g.lineStyle(5, 0xffffff, 1); g.strokeRoundedRect(12, 14, 236, 54, 9);
 }
 
+function drawDirectionSign(g) {
+  // 青い方向案内標識（文字はラベルで重ねる）
+  rr(g, 86, 92, 10, 84, 3, 0x666666);
+  rr(g, 4, 8, 176, 88, 10, 0x1450a0);
+  g.lineStyle(5, 0xffffff, 1); g.strokeRoundedRect(10, 14, 164, 76, 8);
+  g.fillStyle(0xffffff, 1);
+  g.fillTriangle(138, 30, 162, 52, 138, 74);
+  rr(g, 112, 44, 30, 16, 3, 0xffffff);
+}
+
+function drawStopSign(g) {
+  // 一時停止（赤い逆三角形）
+  rr(g, 34, 66, 8, 88, 3, 0x666666);
+  g.fillStyle(0xd7263d, 1);
+  g.beginPath(); g.moveTo(4, 10); g.lineTo(72, 10); g.lineTo(38, 68); g.closePath(); g.fillPath();
+  g.lineStyle(5, 0xffffff, 1);
+  g.beginPath(); g.moveTo(13, 17); g.lineTo(63, 17); g.lineTo(38, 58); g.closePath(); g.strokePath();
+}
+
+function drawCrossingSign(g) {
+  // 踏切注意（黄色いひし形）
+  rr(g, 34, 72, 8, 82, 3, 0x666666);
+  g.fillStyle(0xffc400, 1);
+  g.beginPath(); g.moveTo(38, 2); g.lineTo(74, 38); g.lineTo(38, 74); g.lineTo(2, 38); g.closePath(); g.fillPath();
+  g.lineStyle(4, 0x222222, 1);
+  g.beginPath(); g.moveTo(38, 9); g.lineTo(67, 38); g.lineTo(38, 67); g.lineTo(9, 38); g.closePath(); g.strokePath();
+  g.lineStyle(7, 0x222222, 1);
+  g.lineBetween(24, 24, 52, 52); g.lineBetween(52, 24, 24, 52);
+}
+
+function drawStreetlight(g) {
+  rr(g, 10, 30, 7, 150, 3, 0x555f66);
+  g.lineStyle(7, 0x555f66, 1); g.lineBetween(13, 34, 62, 20);
+  rr(g, 52, 12, 34, 13, 6, 0x333a40);
+  circle(g, 69, 26, 7, 0xfff2b0);
+}
+
+function drawShopFallback(g) {
+  rr(g, 10, 70, 220, 110, 4, 0xf2ede2);
+  rr(g, 0, 44, 240, 34, 6, 0x2470c9);
+  rr(g, 24, 96, 80, 60, 4, 0x9fd4e8); rr(g, 126, 96, 80, 60, 4, 0x9fd4e8);
+  rr(g, 96, 118, 48, 62, 4, 0x6b4a2b);
+}
+
+function drawHouseFallback(g, roof, wall) {
+  rr(g, 20, 84, 200, 96, 4, wall);
+  g.fillStyle(roof, 1); g.fillTriangle(4, 86, 120, 24, 236, 86);
+  rr(g, 44, 104, 42, 42, 4, 0x9fd4e8); rr(g, 154, 104, 42, 42, 4, 0x9fd4e8);
+  rr(g, 102, 118, 36, 62, 4, 0x6b4a2b);
+}
+
 const GENERATORS = [
   ['bus-rear', 200, 210, drawBusRear],
   ['bus-side', 400, 220, drawBusSide],
@@ -239,6 +298,18 @@ const GENERATORS = [
   ['speed-sign', 76, 154, drawSpeedSign],
   ['item-orb', 80, 80, drawItemOrb],
   ['landmark-board', 260, 154, drawLandmarkBoard],
+  ['direction-sign', 184, 180, drawDirectionSign],
+  ['stop-sign', 76, 158, drawStopSign],
+  ['crossing-sign', 76, 158, drawCrossingSign],
+  ['streetlight', 92, 184, drawStreetlight],
+  ['shop', 240, 184, drawShopFallback],
+  ['machiya', 240, 184, (g) => drawHouseFallback(g, 0x3a3a3a, 0xe8dcc4)],
+  ['utility-pole', 90, 260, (g) => { rr(g, 40, 20, 10, 240, 3, 0x6b5a4a); rr(g, 6, 34, 78, 8, 3, 0x6b5a4a); rr(g, 14, 62, 62, 7, 3, 0x6b5a4a); }],
+  ['torii', 220, 220, (g) => { g.fillStyle(0xc22e2e, 1); g.fillRect(8, 18, 204, 20); g.fillRect(28, 58, 164, 14); g.fillRect(40, 18, 22, 202); g.fillRect(158, 18, 22, 202); }],
+  ['michinoeki', 280, 184, (g) => drawHouseFallback(g, 0x5a6e46, 0xf3e3c2)],
+  ['station', 280, 184, (g) => drawHouseFallback(g, 0x4a5a6a, 0xeef0ee)],
+  ['shed', 220, 160, (g) => drawHouseFallback(g, 0x7a7f85, 0xd8cfc0)],
+  ['pine-tree', 160, 240, (g) => { rr(g, 72, 130, 16, 110, 6, 0x6b4a2b); circle(g, 80, 80, 66, 0x2e6b34); circle(g, 40, 116, 40, 0x35793c); circle(g, 122, 116, 40, 0x285e2e); }],
 ];
 
 // 素材で読み込めなかったキーだけ図形描画で補う

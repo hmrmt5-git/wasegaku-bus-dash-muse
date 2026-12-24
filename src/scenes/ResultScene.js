@@ -10,17 +10,17 @@ export class ResultScene extends Phaser.Scene {
     const cfg = this.registry.get('raceConfig');
     const result = cfg.results[cfg.playerIndex];
     drawSky(this, cfg.mode, 0.78);
-    this.add.image(W * 0.85, H * 0.6, 'school').setDisplaySize(330, 191);
+    this.add.image(W * 0.85, H * 0.6, 'school').setDisplaySize(330, 131);
     if (!hasRealImage(this, 'school')) {
       text(this, W * 0.85, H * 0.6 - 68, 'WG wasegaku high school', 14, '#ffffff');
     }
-    this.add.image(W * 0.14, H * 0.78, 'bus-side').setDisplaySize(300, 165);
+    this.add.image(W * 0.14, H * 0.78, 'bus-side').setDisplaySize(300, 121);
     this.add.image(W * 0.32, H * 0.8, 'student-wave3').setDisplaySize(66, 96);
     this.add.image(W * 0.38, H * 0.82, 'student-wave4').setDisplaySize(60, 87);
     // 学校ロゴ（左上）とマスコット（結果パネルの右上コーナー）
     logoPlate(this, 10, 8, 186);
     if (this.textures.exists('mascot-unicorn')) {
-      const mascot = this.add.image(768, 72, 'mascot-unicorn').setDisplaySize(100, 100).setDepth(5);
+      const mascot = this.add.image(768, 72, 'mascot-unicorn').setDisplaySize(82, 100).setDepth(5);
       this.tweens.add({ targets: mascot, y: 66, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
 

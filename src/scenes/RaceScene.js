@@ -15,17 +15,38 @@ const DRAW_DIST = 110;      // 描画するセグメント数
 const MAX_SPEED = SEG * 55; // セグメント55個/秒
 const CENTRIFUGAL = 0.31;
 
+// 区間ごとの沿道素材。建物・商店・住宅・木々を両側に密に置き、殺風景な平原を作らない。
 const SCENERY_SPRITES = {
-  city: ['building', 'house', 'tree'], bypass: ['tree', 'building'],
-  airport: ['building', 'tree'], river: ['tree', 'tree', 'house'],
-  rail: ['tree', 'house'], oldtown: ['house', 'house', 'tree'],
-  hill: ['tree', 'tree', 'house'], field: ['tree', 'house'],
-  farm: ['tree', 'house'], forest: ['tree', 'tree'], park: ['tree', 'tree'],
+  city: ['building', 'shop', 'house', 'building', 'shop', 'tree', 'house'],
+  bypass: ['tree', 'building', 'shop', 'house', 'pine-tree', 'shed'],
+  airport: ['building', 'tree', 'shed', 'shop', 'pine-tree', 'house'],
+  river: ['house', 'tree', 'machiya', 'shed', 'pine-tree', 'house'],
+  rail: ['house', 'shop', 'tree', 'machiya', 'house', 'pine-tree'],
+  oldtown: ['machiya', 'machiya', 'shop', 'house', 'machiya', 'tree'],
+  hill: ['tree', 'pine-tree', 'house', 'tree', 'shed', 'pine-tree'],
+  field: ['house', 'shed', 'tree', 'house', 'pine-tree', 'shop'],
+  farm: ['shed', 'house', 'tree', 'shed', 'pine-tree', 'house'],
+  forest: ['tree', 'pine-tree', 'tree', 'pine-tree', 'house'],
+  park: ['tree', 'pine-tree', 'tree', 'house'],
 };
-const WORLD_W = { tree: 850, house: 1500, building: 1700, 'bus-stop-sign': 420,
-  'speed-sign': 420, 'traffic-red': 460, 'traffic-yellow': 460, 'traffic-green': 460,
+// 遠景レイヤー（奥に大きく置く建物・木々）
+const FAR_SPRITES = {
+  city: ['building', 'building', 'house'], bypass: ['building', 'tree', 'house'],
+  airport: ['building', 'building', 'tree'], river: ['house', 'tree', 'machiya'],
+  rail: ['house', 'building', 'tree'], oldtown: ['machiya', 'house', 'tree'],
+  hill: ['tree', 'pine-tree', 'house'], field: ['house', 'tree', 'shed'],
+  farm: ['shed', 'house', 'tree'], forest: ['pine-tree', 'tree', 'pine-tree'],
+  park: ['tree', 'pine-tree', 'tree'],
+};
+const WORLD_W = { tree: 900, 'pine-tree': 950, house: 1550, machiya: 1650, shop: 1750,
+  building: 1800, shed: 1400, station: 2600, michinoeki: 2800, torii: 1700,
+  'utility-pole': 520, streetlight: 480, 'bus-stop-sign': 420,
+  'speed-sign': 460, 'direction-sign': 760, 'stop-sign': 440, 'crossing-sign': 440,
+  'traffic-red': 620, 'traffic-yellow': 620, 'traffic-green': 620,
   'student-wave': 480, 'student-wave2': 480, 'student-wave3': 480, 'student-wave4': 480,
   'landmark-board': 1900, train: 5200, school: 5200 };
+// 決定的な疑似乱数（同じコースは毎回同じ風景になる）
+const hash01 = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const ITEM_EMOJI = { '成田うなぎ': '🍱', '富里スイカ': '🍉', '香取さつまいも': '🍠', '多古米おにぎり': '🍙', '八街落花生': '🥜' };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -100,25 +121,78 @@ export class RaceScene extends Phaser.Scene {
         intersection: false, stopRef: null, screen: null,
       };
       y += dy;
-      // 路肩の景色
-      if (n % 6 === 0 && n > 10) {
+      // 沿道の景色（両側・密に）。川と線路のある左側は建物を置かず、川面・線路を見せる（右上はガイドカード）。
+      if (n > 8) {
         const keys = SCENERY_SPRITES[sec.scenery] || ['tree'];
-        const key = keys[(n / 6 | 0) % keys.length];
-        seg.sprites.push({ key, offset: (n % 12 === 0 ? -1 : 1) * (1.7 + ((n * 37) % 10) / 12) });
+        const farKeys = FAR_SPRITES[sec.scenery] || ['tree'];
+        const riverRailLeft = sec.scenery === 'river' || sec.scenery === 'rail';
+        for (const side of [-1, 1]) {
+          if (side < 0 && riverRailLeft) continue;
+          const r = hash01(n * 3 + (side > 0 ? 101 : 7));
+          if (n % 4 === (side > 0 ? 2 : 0) && r > 0.12) {
+            const key = keys[Math.floor(hash01(n * 13 + side * 7) * keys.length) % keys.length];
+            seg.sprites.push({ key, offset: side * (1.88 + hash01(n * 17 + side) * 0.8) });
+          }
+          if (n % 9 === (side > 0 ? 5 : 1)) {
+            const key = farKeys[Math.floor(hash01(n * 19 + side * 3) * farKeys.length) % farKeys.length];
+            seg.sprites.push({ key, offset: side * (3.1 + hash01(n * 23 + side) * 1.1), far: true });
+          }
+        }
+        // 電柱（左側中心）と街路灯（市街地）
+        if (n % 22 === 6) seg.sprites.push({ key: 'utility-pole', offset: riverRailLeft ? 1.42 : -1.42 });
+        if ((sec.scenery === 'city' || sec.scenery === 'oldtown') && n % 30 === 12) {
+          seg.sprites.push({ key: 'streetlight', offset: 1.42 });
+        }
+        if ((sec.scenery === 'rail' || sec.scenery === 'river') && n % 520 === 240) {
+          seg.sprites.push({ key: 'crossing-sign', offset: -1.4 });
+        }
       }
-      // 制限速度標識（区間の始まり＋定期）
-      if (n % 420 === 30) seg.sprites.push({ key: 'speed-sign', offset: -1.45, label: String(sec.speedLimit) });
+      // 制限速度標識（定期的に左側）
+      if (n % 300 === 30) seg.sprites.push({ key: 'speed-sign', offset: (sec.scenery === 'river' || sec.scenery === 'rail') ? 1.38 : -1.38, label: String(sec.speedLimit) });
       this.segments.push(seg);
     }
-    // 交差点（信号つき）。バス停の近くには置かない
+    // 交差点（信号つき・両側に信号機）。バス停の近くには置かない
     this.intersections = [];
-    for (let n = 520; n < this.totalSeg - 300; n += 640) {
+    for (let n = 430; n < this.totalSeg - 300; n += 430) {
       if (this.stops.some((s) => Math.abs(s.seg - n) < 90)) continue;
       const seg = this.segments[n];
       seg.intersection = true;
       seg.lightOffset = (n % 7) * 1.7;
-      seg.sprites.push({ key: 'traffic-green', offset: 1.5, trafficLight: true });
+      seg.sprites.push({ key: 'traffic-green', offset: 1.48, trafficLight: true });
+      seg.sprites.push({ key: 'traffic-green', offset: -1.48, trafficLight: true });
+      // 交差点の手前に一時停止標識と方向案内標識
+      const before = this.segments[n - 26];
+      if (before) before.sprites.push({ key: 'stop-sign', offset: -1.4 });
+      const ahead = this.stops.find((st) => st.seg > n);
+      const dirSeg = this.segments[n - 60];
+      if (dirSeg && ahead) {
+        dirSeg.sprites.push({ key: 'direction-sign', offset: 1.85,
+          label: `➡ ${ahead.name.replace('わせがく高校 ', '')}` });
+      }
       this.intersections.push(seg);
+    }
+    // 駅舎・ランドマーク（コースごとに該当するもの）
+    const putAt = (frac, key, offset, label) => {
+      const seg = this.segments[clamp(Math.round(frac * (this.totalSeg - 40)), 0, this.totalSeg - 1)];
+      if (seg) seg.sprites.push({ key, offset, label: label || null });
+    };
+    for (const stop of this.stops) {
+      if (!stop.goal && stop.seg > 30) {
+        const seg = this.segments[Math.max(0, stop.seg - 22)];
+        if (seg) seg.sprites.push({ key: 'station', offset: 2.75, label: stop.name });
+      }
+    }
+    if (r.id === 'narita') {
+      putAt(rev ? 0.34 : 0.66, 'building', 3.0, '航空科学博物館');
+      putAt(rev ? 0.55 : 0.45, 'shop', -2.4, '成田のうなぎ屋');
+    } else if (r.id === 'sawara') {
+      putAt(rev ? 0.42 : 0.58, 'torii', -2.5, '香取神宮');
+      putAt(rev ? 0.30 : 0.70, 'machiya', 2.4, '佐原の町並み');
+    } else if (r.id === 'yokaichiba') {
+      putAt(rev ? 0.18 : 0.82, 'michinoeki', 2.7, '道の駅 多古あじさい館');
+    } else if (r.id === 'togane') {
+      putAt(rev ? 0.24 : 0.76, 'torii', 2.6, '三里塚記念公園');
+      putAt(rev ? 0.55 : 0.45, 'shed', -2.3, '八街の落花生畑');
     }
     // バス停（標識・生徒・停車ゾーン）。生徒はα/β・男女4種を混ぜる
     this.stops.forEach((stop, stopIdx) => {
@@ -196,28 +270,28 @@ export class RaceScene extends Phaser.Scene {
   buildDisplay() {
     this.worldG = this.add.graphics().setDepth(0);
     this.spritePool = [];
-    for (let i = 0; i < 190; i++) {
+    for (let i = 0; i < 300; i++) {
       const img = this.add.image(-500, -500, 'tree').setOrigin(0.5, 1).setDepth(10).setVisible(false);
       this.spritePool.push(img);
     }
     this.labelPool = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 20; i++) {
       const t = this.add.text(-500, -500, '', {
         fontFamily: 'sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#0b3d2e',
         backgroundColor: 'rgba(255,255,255,0.92)', padding: { x: 8, y: 3 },
       }).setOrigin(0.5, 1).setDepth(60).setVisible(false);
       this.labelPool.push(t);
     }
-    this.planeImg = this.add.image(-400, 90, 'plane').setDisplaySize(300, 130).setDepth(5)
+    this.planeImg = this.add.image(-400, 110, 'plane').setDisplaySize(400, 122).setDepth(5)
       .setVisible(this.route.special === 'plane');
     this.busImg = this.add.image(W / 2, H - 8, 'bus-rear').setOrigin(0.5, 1).setDepth(50);
-    this.busImg.setDisplaySize(252, 265);
+    this.busImg.setDisplaySize(252, 277);
     // 実素材のバスには車体文字があるので、仮描画のときだけラベルを重ねる
     this.busLabel = text(this, W / 2, H - 150, 'わせがく高等学校 WG', 17, '#00582e', { stroke: '#ffffff', strokeThickness: 4 })
       .setDepth(51).setVisible(!hasRealImage(this, 'bus-rear'));
     this.fxG = this.add.graphics().setDepth(49);
     this.policeImg = this.add.image(W - 150, H - 6, 'police-car').setOrigin(0.5, 1)
-      .setDisplaySize(190, 162).setDepth(52).setVisible(false);
+      .setDisplaySize(190, 161).setDepth(52).setVisible(false);
   }
 
   buildInput() {
@@ -551,6 +625,7 @@ export class RaceScene extends Phaser.Scene {
     this.checkItems(newSegIdx);
     this.checkStops(dt, newSegIdx);
 
+    this.currentScenery = playerSeg.scenery;
     // 背景パララックス
     this.skyOffset += playerSeg.curve * speedPercent * dt * 0.6;
     this.hillOffset += playerSeg.curve * speedPercent * dt * 2.2;
@@ -819,21 +894,31 @@ export class RaceScene extends Phaser.Scene {
       g.fillEllipse(cx + 44, cy + 8, 104, 32);
       g.fillEllipse(cx - 38, cy + 10, 92, 28);
     }
-    // 遠くの山並み（霞んだ青緑）
-    g.fillStyle(this.mode === 'evening' ? 0x4a4a7a : 0x6f9db8, 0.55);
-    g.beginPath(); g.moveTo(0, horizon);
-    for (let i = 0; i <= 8; i++) {
-      const mx = i * (W / 8) - ((this.hillOffset * 18) % (W / 8));
-      g.lineTo(mx + W / 16, horizon - 44 - ((i * 37) % 30));
-      g.lineTo(mx + W / 8, horizon);
+    // 遠景：山並み3層（なだらかな稜線＋霞）＋市街地では建物のシルエット
+    const ridge = (baseY, amp, par, color, alpha, seed) => {
+      g.fillStyle(color, alpha);
+      g.beginPath(); g.moveTo(-20, horizon + 4);
+      for (let px = -20; px <= W + 20; px += 24) {
+        const t = (px + this.hillOffset * par) / 210 + seed;
+        const y = baseY - (Math.sin(t) * 0.55 + Math.sin(t * 2.7 + 1.3) * 0.3 + Math.sin(t * 6.1) * 0.15 + 1) * amp;
+        g.lineTo(px, y);
+      }
+      g.lineTo(W + 20, horizon + 4); g.closePath(); g.fillPath();
+    };
+    const eve = this.mode === 'evening';
+    ridge(horizon - 6, 34, 9, eve ? 0x3d3d6e : 0x87aec6, 0.75, 2.1);
+    ridge(horizon - 2, 26, 17, eve ? 0x35486b : 0x5f97a8, 0.85, 5.7);
+    if (this.currentScenery === 'city' || this.currentScenery === 'airport' || this.currentScenery === 'oldtown') {
+      // 遠くの市街地シルエット（ビル・住宅の屋根並み）
+      g.fillStyle(eve ? 0x2e3350 : 0x7d97a8, 0.8);
+      const off = (this.hillOffset * 26) % 72;
+      for (let bx = -72; bx < W + 72; bx += 36) {
+        const bh = 16 + hash01(Math.floor((bx + this.hillOffset * 26) / 36) * 3.7) * 42;
+        g.fillRect(bx - off, horizon - bh, 32, bh + 4);
+      }
     }
-    g.closePath(); g.fillPath();
-    // 丘（パララックス・濃淡2層）
-    g.fillStyle(c.hill, 0.55);
-    for (let i = -1; i < 3; i++) {
-      const hx = i * 560 - ((this.hillOffset * 34) % 560);
-      g.fillEllipse(hx + 220, horizon + 18, 660, 132);
-    }
+    ridge(horizon + 6, 20, 30, c.hill, 0.9, 9.3);
+    // 近い丘（パララックス）
     g.fillStyle(c.hill, 0.85);
     for (let i = -1; i < 3; i++) {
       const hx = i * 520 - ((this.hillOffset * 60) % 520);
@@ -845,8 +930,10 @@ export class RaceScene extends Phaser.Scene {
 
     // 飛行機（成田ルート）
     if (this.planeImg.visible) {
-      const px = ((this.planeT * 55) % (W + 500)) - 250;
-      this.planeImg.setPosition(px, 84 + Math.sin(this.planeT * 0.7) * 12);
+      const px = ((this.planeT * 55) % (W + 560)) - 280;
+      const climb = clamp((px + 280) / (W + 560), 0, 1);
+      this.planeImg.setPosition(px, 150 - climb * 78 + Math.sin(this.planeT * 0.7) * 8);
+      this.planeImg.setRotation(-0.06);
     }
 
     // 道路
@@ -935,8 +1022,10 @@ export class RaceScene extends Phaser.Scene {
         }
       }
       // 電車（線路の上・右側を並走）
-      if (this.route.special === 'train' && Math.floor(this.trainZ / SEG) === seg.index) {
-        place('train', 2.35, seg, (this.trainZ % SEG) / SEG, WORLD_W.train);
+      if (this.route.special === 'train' && Math.floor(this.trainZ / SEG) === seg.index
+          && (seg.scenery === 'rail' || seg.scenery === 'river')) {
+        place('train', -1.45, seg,
+          (this.trainZ % SEG) / SEG, WORLD_W.train);
       }
       // 車両
       for (const car of this.cars) {
@@ -982,6 +1071,67 @@ export class RaceScene extends Phaser.Scene {
         g.fillEllipse(gx, gy, gw, Math.max(1.5, gw * 0.18));
       }
     }
+    // 区間ごとの地面（川・線路・畑・歩道）。帯は道路中心からの倍率で描く。
+    const band = (side, inner, outer, color, alpha = 1) => {
+      poly(p1.screenX + side * p1.screenW * inner, p1.screenY,
+           p1.screenX + side * p1.screenW * outer, p1.screenY,
+           p2.screenX + side * p2.screenW * outer, p2.screenY,
+           p2.screenX + side * p2.screenW * inner, p2.screenY, color, alpha);
+    };
+    const sc = seg.scenery;
+    const block = Math.floor(seg.index / 16) % 3;
+    if (sc === 'field' || sc === 'farm' || sc === 'river' || sc === 'rail') {
+      // 畑・田んぼの区画（川・線路区間は右側が田園、左は川と線路）
+      const cropCols = [0x77b255, 0xa8c256, 0x5da24a];
+      const cs = (sc === 'river' || sc === 'rail') ? 1 : -1;
+      band(cs, 1.12, 2.6, cropCols[block]);
+      band(cs, 2.6, 4.6, cropCols[(block + 1) % 3]);
+      if (sc === 'field' || sc === 'farm') {
+        band(1, 1.12, 2.6, cropCols[(block + 2) % 3]);
+        band(1, 2.6, 4.6, cropCols[block]);
+      }
+      // 畝の筋
+      if (seg.alt) { band(cs, 1.7, 1.76, 0x4a7a3a, 0.5); band(cs, 3.4, 3.48, 0x4a7a3a, 0.4); }
+    }
+    if (sc === 'river') {
+      // 利根川：堤防の草地 → 川面（左側）。水面のきらめき付き。
+      band(-1, 1.08, 1.20, 0x6da653);
+      band(-1, 1.95, 4.2, seg.alt ? 0x3f7fb8 : 0x4789c2);
+      if (segH > 2) {
+        g.fillStyle(0xdff2ff, 0.55);
+        const rnd2 = (n) => { const v = Math.sin(seg.index * 91.7 + n * 57.3) * 24634.6; return v - Math.floor(v); };
+        for (let i = 0; i < 4; i++) {
+          const fx = 2.1 + rnd2(i) * 1.8;
+          const wx = p1.screenX - p1.screenW * fx, wy = p2.screenY + rnd2(i + 9) * segH;
+          g.fillRect(wx, wy, Math.max(3, p1.screenW * 0.10), Math.max(1, segH * 0.16));
+        }
+      }
+      // 対岸の緑
+      band(-1, 4.2, 6.0, 0x5d9450);
+    }
+    if (sc === 'rail' || sc === 'river') {
+      // 線路（左側）：バラスト → 枕木 → 2本のレール。電車はこの上を走る。
+      const railC = 1.45; // 道路と川の間／道路脇
+      band(-1, railC - 0.62, railC + 0.62, 0x8a8178);
+      if (seg.index % 2 === 0) band(-1, railC - 0.5, railC + 0.5, 0x5d4a38, 0.85); // 枕木
+      band(-1, railC - 0.30, railC - 0.24, 0xd9dee2);
+      band(-1, railC + 0.24, railC + 0.30, 0xd9dee2);
+    }
+    if (sc === 'city' || sc === 'oldtown') {
+      // 歩道（コンクリート）と建物前の影
+      band(-1, 1.02, 1.42, seg.alt ? 0xc4c7c9 : 0xb7babd);
+      band(1, 1.02, 1.42, seg.alt ? 0xc4c7c9 : 0xb7babd);
+      band(-1, 1.42, 1.55, 0x9aa0a3, 0.7);
+      band(1, 1.42, 1.55, 0x9aa0a3, 0.7);
+    }
+    if (sc === 'forest' || sc === 'hill' || sc === 'park') {
+      band(-1, 1.05, 4.6, 0x4e8a42, 0.55);
+      band(1, 1.05, 4.6, 0x4e8a42, 0.55);
+    }
+    if (sc === 'airport' || sc === 'bypass') {
+      band(-1, 1.02, 1.30, 0x9aa0a3);
+      band(1, 1.02, 1.30, 0x9aa0a3);
+    }
     const r1 = p1.screenW / 9, r2 = p2.screenW / 9;
     // 路肩（コンクリート縁石）
     poly(p1.screenX - p1.screenW - r1, p1.screenY, p1.screenX - p1.screenW, p1.screenY,
@@ -1007,6 +1157,21 @@ export class RaceScene extends Phaser.Scene {
         poly(p1.screenX + p1.screenW * fx - w1, p1.screenY, p1.screenX + p1.screenW * fx + w1, p1.screenY,
              p2.screenX + p2.screenW * fx + w2, p2.screenY, p2.screenX + p2.screenW * fx - w2, p2.screenY,
              0x000000, 0.10);
+      }
+    }
+    // ガードレール（バイパス・空港・川・線路区間。支柱＋横桁）
+    if (sc === 'bypass' || sc === 'airport' || sc === 'river' || sc === 'rail') {
+      for (const side of [-1, 1]) {
+        const gx1 = p1.screenX + side * p1.screenW * 1.16;
+        const gx2 = p2.screenX + side * p2.screenW * 1.16;
+        const gh1 = p1.screenW * 0.085, gh2 = p2.screenW * 0.085;
+        poly(gx1, p1.screenY - gh1, gx1, p1.screenY - gh1 * 0.55,
+             gx2, p2.screenY - gh2 * 0.55, gx2, p2.screenY - gh2, 0xd4d9dd, 0.95);
+        if (seg.index % 3 === 0 && p1.screenW > 26) {
+          g.fillStyle(0x8b9299, 1);
+          g.fillRect(gx1 - Math.max(1, p1.screenW * 0.012), p1.screenY - gh1,
+            Math.max(2, p1.screenW * 0.024), gh1);
+        }
       }
     }
     // 外側線（白い実線・路面に平ら）
